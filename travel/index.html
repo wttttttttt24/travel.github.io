@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRAVEL JOURNAL · WEST SICHUAN — 川西旅行日志</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,200;0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,200;1,9..40,300&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500;1,700&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@300;400;500;600;700;900&family=Long+Cang&display=swap');
+
+/* ============================================================
+   VARIABLES + RESET (shared)
+   ============================================================ */
+:root{
+  --bg:#121212;--bg-card:#181818;--bg-hover:#1f1c1a;
+  --text:#e4dbce;--text-dim:#8a8076;--text-muted:#5c5550;
+  --accent:#c86945;--accent-gold:#c8965a;--accent-dim:#8b4a32;
+  --accent-glow:rgba(200,105,69,0.2);
+  --border:#2a2622;--border-hover:#4a3e34;--cream:#f3ece1;
+  --panel-warm1:#3d1f1b;--panel-warm2:#4a2520;--panel-warm3:#3a1c18;
+  --grain-opacity:0.045;
+  --ease: cubic-bezier(0.22,0.61,0.36,1);
+  --ease-fly: cubic-bezier(0.32,0.0,0.2,1);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans','Noto Sans SC',-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);overflow:hidden;height:100vh;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+}
+
+/* ============================================================
+   GRAIN — static noise, GPU-composited, no continuous repaint
+   ============================================================ */
+.grain-overlay{
+  position:fixed;inset:0;pointer-events:none;z-index:99999;
+  opacity:var(--grain-opacity);
+  /* Tiny pre-rendered noise PNG as base64 — no SVG filter, no CPU work */
+  background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAAACXBIWXMAAAsTAAALEwEAmpwYAAABgElEQVR4nO2dQW7DMAwD9f9PzhfkagSRLMse2c4CgxaSJZKDnc1m+DM/Pz+bn5+fpQN05RRfQJfIsNlsFkYAImMRApF8bDYbACIQIEAgQBggQIAAASB8XNbtdrvdHqIA/QggTBAgQBggQCBAgDBAgACBKJeo2+1224oQIAwQIBCPAAEChAECBAIECAOErgPibvu9CNnQpw4EAnF9IEAges7HfpXtRcj2f9F2AQIEAgECAQLhESBAGCBAgACBAAECAQIEAgRoOwJkn4Tk/U1JXp9lVK8Npef9AMi+2+3h7L3jNp9PL7szvTyoT/rSZ0OvD8PA57Lba4Q08jaDDbDqQpdu/HeTMAJkSs+qBFCd7ao9k6pH3cLVo9Z3HIFANIVQZ24QQzJ/1/1nHRAHxyDM2UghyXlVr4FuAA4B4lJIQoBAOARAIMAQCAcQCTmXL70BdwrDEIhzP+UcQoAAYQIB4hE6BaKc66L1TUnOHe4IGBB2xwqEiwOjFJIRIBAgDBAgMLQiAAIEwgQBAgQIAwQIECBAgDBAgDBBDCRAwOV2AQIEMBBARCDO+1HrpT/0JQ7xTAAAAABJRU5ErkJggg==");
+  background-repeat:repeat;background-size:100px 100px;
+  /* GPU-composited animation — only moves the layer, no repaint */
+  will-change:transform;
+  animation:grainShift 8s linear infinite;
+}
+@keyframes grainShift{
+  0%{transform:translate3d(0,0,0)}
+  25%{transform:translate3d(-2px,1px,0)}
+  50%{transform:translate3d(1px,-2px,0)}
+  75%{transform:translate3d(-1px,-1px,0)}
+  100%{transform:translate3d(0,0,0)}
+}
+
+/* ============================================================
+   FLY LAYER — transition animation element
+   ============================================================ */
+.fly-layer{position:fixed;z-index:99998;pointer-events:none;inset:0}
+.fly-img{
+  position:fixed;z-index:99998;pointer-events:none;
+  object-fit:cover;
+  border:2px solid rgba(255,255,255,.08);
+  box-shadow:0 4px 24px rgba(0,0,0,.5);
+  opacity:0;transition:opacity .15s ease;
+  will-change:transform,top,left,width,height,border-radius;
+}
+.fly-img.animating{
+  transition:top .55s var(--ease-fly),left .55s var(--ease-fly),width .55s var(--ease-fly),height .55s var(--ease-fly),border-radius .55s var(--ease-fly);
+}
+.fly-img.visible{opacity:1}
+
+/* ============================================================
+   VIEW CONTAINER — both views share the same space
+   ============================================================ */
+.app{width:100vw;height:100vh;position:relative;z-index:1}
+.view{
+  position:absolute;inset:0;display:flex;
+  opacity:0;pointer-events:none;
+  transition:opacity .35s var(--ease);
+}
+.view.active{opacity:1;pointer-events:auto}
+
+/* ============================================================
+   LIST VIEW — left panel + right film strip
+   ============================================================ */
+.panel-left{
+  width:38%;min-width:400px;max-width:540px;height:100vh;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:44px 52px 36px 52px;border-right:1px solid var(--border);
+  background:linear-gradient(175deg,#151515 0%,#111 100%);
+  position:relative;z-index:2;overflow-y:auto;
+}
+.left-top{display:flex;flex-direction:column;gap:6px}
+.label-roll{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:3.5px;color:var(--text-dim);text-transform:uppercase;
+}
+.label-roll .dot{color:var(--accent);font-weight:500;margin:0 2px}
+.title-block{margin:28px 0 4px;position:relative}
+.title-cn{
+  font-family:'Noto Sans SC','DM Sans',sans-serif;
+  font-size:clamp(52px,7vw,88px);font-weight:900;
+  line-height:1.05;letter-spacing:6px;color:var(--cream);user-select:none;
+}
+.title-outline{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(64px,8vw,108px);font-weight:900;
+  line-height:.82;letter-spacing:-1px;
+  color:transparent;-webkit-text-stroke:1.2px var(--cream);
+  text-stroke:1.2px var(--cream);
+  position:relative;user-select:none;
+}
+.title-outline::before{
+  content:attr(data-text);position:absolute;top:5px;left:3px;
+  color:var(--accent);opacity:.16;
+  -webkit-text-stroke:0;text-stroke:0;z-index:-1;
+}
+.title-sub{
+  font-family:'JetBrains Mono',monospace;font-size:clamp(13px,1.5vw,17px);
+  letter-spacing:8px;color:var(--text-dim);margin-top:4px;text-transform:uppercase;
+}
+.divider-line{
+  width:52px;height:1px;background:var(--accent-dim);
+  margin:24px 0 20px;transition:width .6s var(--ease);
+}
+.itinerary{
+  display:flex;flex-direction:column;gap:0;flex:1;margin:16px 0 28px;
+  overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.itinerary::-webkit-scrollbar{width:3px}
+.itinerary::-webkit-scrollbar-track{background:transparent}
+.itinerary::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+.itin-item{
+  display:grid;grid-template-columns:36px 1fr;align-items:center;gap:18px;
+  padding:12px 14px 12px 0;border-bottom:1px solid var(--border);
+  cursor:pointer;border-radius:2px;transition:background .4s var(--ease),padding .4s var(--ease),border-radius .4s var(--ease);position:relative;
+}
+.itin-item::before{
+  content:'';position:absolute;left:-6px;top:0;bottom:0;width:2px;
+  background:var(--accent);transform:scaleY(0);transition:transform .35s var(--ease);
+}
+.itin-item:hover,.itin-item.active{background:var(--bg-hover);padding-left:8px;border-radius:4px}
+.itin-item:hover::before,.itin-item.active::before{transform:scaleY(1)}
+.itin-item:hover .itin-idx,.itin-item.active .itin-idx{color:var(--accent)}
+.itin-item:hover .itin-name,.itin-item.active .itin-name{color:var(--cream)}
+.itin-idx{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-muted);transition:color .4s var(--ease)}
+.itin-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.itin-date{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;transition:color .4s var(--ease)}
+.itin-name{font-size:16px;font-weight:500;color:var(--text);transition:color .4s var(--ease);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-enter{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;letter-spacing:3px;
+  color:var(--cream);border:1px solid var(--border-hover);background:transparent;
+  padding:14px 32px;cursor:pointer;transition:border-color .45s var(--ease),color .45s var(--ease);
+  text-transform:uppercase;border-radius:2px;align-self:flex-start;
+  position:relative;overflow:hidden;text-decoration:none;
+}
+.btn-enter::after{
+  content:'';position:absolute;inset:0;background:var(--accent);
+  transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease);z-index:-1;
+}
+.btn-enter:hover{border-color:var(--accent)}
+.btn-enter:hover::after{transform:scaleX(1)}
+.btn-enter:hover .btn-arrow{transform:translateX(6px)}
+.btn-arrow{transition:transform .35s var(--ease);font-size:14px}
+
+/* Right panel — film strip */
+.panel-right{flex:1;height:100vh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.film-nav{display:flex;align-items:center;gap:6px;padding:32px 44px 14px;user-select:none}
+.nav-btn{
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:2.5px;
+  color:var(--text-muted);cursor:pointer;padding:6px 14px;
+  transition:color .35s var(--ease),border-color .35s var(--ease);border-radius:2px;text-transform:uppercase;
+  border:1px solid transparent;background:none;
+}
+.nav-btn:hover{color:var(--cream);border-color:var(--border-hover)}
+.nav-sep{width:20px;height:1px;background:var(--border);margin:0 4px}
+.nav-roll-info{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text-dim);margin-left:auto}
+
+.film-reel{
+  flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 44px 20px;
+  display:flex;flex-direction:column;gap:8px;scroll-padding-bottom:120px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+  transform:translateZ(0); /* GPU layer promotion for smooth scroll */
+}
+.film-reel::-webkit-scrollbar{width:3px}
+.film-reel::-webkit-scrollbar-track{background:transparent}
+.film-reel::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+.film-reel::-webkit-scrollbar-thumb:hover{background:var(--border-hover)}
+
+.film-card{
+  display:grid;grid-template-columns:64px 1fr 180px;align-items:center;gap:24px;
+  padding:16px 22px;border-radius:4px;cursor:pointer;border:1px solid transparent;
+  transition:transform .5s var(--ease),background .5s var(--ease),box-shadow .5s var(--ease);
+  position:relative;background:var(--bg-card);min-height:88px;
+  will-change:transform;
+  content-visibility:auto;contain-intrinsic-size:auto 96px;
+}
+.film-card:hover,.film-card.active{
+  background:var(--bg-hover);transform:translateY(-2px) scale(1.01);
+  box-shadow:0 12px 40px rgba(0,0,0,.5),inset 0 0 0 1px var(--border-hover);z-index:5;
+}
+.film-card:hover .film-num,.film-card.active .film-num{color:var(--accent);transform:translateX(4px)}
+.film-card:hover .film-name,.film-card.active .film-name{color:var(--cream)}
+.film-card:hover .film-meta,.film-card.active .film-meta{color:var(--text-dim)}
+.film-card:hover .film-cover-wrap,.film-card.active .film-cover-wrap{transform:scale(1.05);box-shadow:0 4px 20px var(--accent-glow)}
+.film-num{
+  font-family:'Playfair Display',serif;font-size:38px;font-weight:900;color:var(--text-muted);
+  transition:color .5s var(--ease),transform .5s var(--ease);text-align:center;line-height:1;
+  -webkit-text-stroke:.5px var(--text-muted);text-stroke:.5px var(--text-muted);
+}
+.film-info{display:flex;flex-direction:column;gap:3px}
+.film-name{font-size:20px;font-weight:600;color:var(--text);transition:color .5s var(--ease);letter-spacing:-.2px}
+.film-meta{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text-muted);transition:color .5s var(--ease);text-transform:uppercase}
+.film-cover-wrap{
+  width:160px;height:64px;border-radius:2px;overflow:hidden;position:relative;
+  justify-self:end;transition:transform .5s var(--ease),box-shadow .5s var(--ease);background:var(--border);
+  border:2px solid #2a2520;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03);
+}
+.film-cover-wrap img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .5s var(--ease)}
+.film-cover-wrap::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.45) 100%);
+  mix-blend-mode:multiply;
+}
+.film-card:hover .film-cover-wrap::after,.film-card.active .film-cover-wrap::after{opacity:.7}
+
+/* Preview strip on hover */
+.preview-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  max-height:0;opacity:0;overflow:hidden;transition:max-height .45s var(--ease),opacity .45s var(--ease),margin .45s var(--ease),padding .45s var(--ease);margin-top:0;
+}
+.film-card:hover .preview-strip,.film-card.active .preview-strip{
+  max-height:70px;opacity:1;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+}
+.preview-thumb{
+  width:100%;aspect-ratio:3/2;border-radius:2px;overflow:hidden;
+  background:var(--border);position:relative;cursor:pointer;
+  transition:transform .3s var(--ease);border:1px solid transparent;
+}
+.preview-thumb:hover{transform:scale(1.06);border-color:var(--accent-dim);z-index:2}
+.preview-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.preview-thumb::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.4) 100%)}
+.ph-grad-0{background:linear-gradient(135deg,#2a1a1a,#1a1a2e,#2a241a)}
+.ph-grad-1{background:linear-gradient(135deg,#1a2a2a,#2e241a,#1a2a2e)}
+.ph-grad-2{background:linear-gradient(135deg,#2a2420,#1a2e1a,#2a1a24)}
+.ph-grad-3{background:linear-gradient(135deg,#1a1a24,#24242a,#1a2424)}
+.ph-grad-4{background:linear-gradient(135deg,#24201a,#1a202a,#24241a)}
+
+/* Film footer */
+.film-footer{padding:14px 44px 32px;display:flex;align-items:center;gap:14px;border-top:1px solid var(--border)}
+.hover-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:dotPulse 2s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:1;transform:scale(1.6)}}
+.hover-label{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:2.5px;color:var(--text-muted);text-transform:uppercase}
+.hover-name{font-size:16px;font-weight:600;color:var(--accent);transition:color .4s var(--ease);letter-spacing:-.2px}
+.frame-counter{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text-muted)}
+
+/* ============================================================
+   LIGHTBOX — quick preview overlay (shared)
+   ============================================================ */
+.lightbox{
+  position:fixed;inset:0;z-index:10001;
+  background:rgba(10,10,10,.94);display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .35s var(--ease);
+  will-change:opacity;
+}
+.lightbox.open{opacity:1;pointer-events:auto;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.lb-inner{display:flex;align-items:center;justify-content:center;gap:20px;width:100%;height:100%;padding:60px;position:relative}
+.lb-image-wrap{position:relative;max-width:75vw;max-height:78vh;display:flex;align-items:center;justify-content:center}
+.lb-image-wrap img{
+  max-width:100%;max-height:78vh;object-fit:contain;border-radius:3px;
+  border:2px solid rgba(255,255,255,.06);
+  box-shadow:0 4px 16px rgba(0,0,0,.4),0 20px 60px rgba(0,0,0,.5);
+  transition:opacity .3s var(--ease);
+}
+.lb-image-wrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.5) 100%);border-radius:3px}
+.lb-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;
+  background:rgba(30,30,30,.8);border:1px solid var(--border-hover);color:var(--text);
+  font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease);z-index:2;user-select:none;
+}
+.lb-arrow:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.lb-arrow--prev{left:30px}.lb-arrow--next{right:30px}
+.lb-close{
+  position:absolute;top:24px;right:28px;width:44px;height:44px;border-radius:50%;
+  background:rgba(30,30,30,.8);border:1px solid var(--border-hover);color:var(--text-dim);
+  font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease);z-index:3;font-family:'JetBrains Mono',monospace;
+}
+.lb-close:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.lb-counter{
+  position:absolute;bottom:30px;left:50%;transform:translateX(-50%);
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--text-dim);z-index:2;
+}
+.lb-location{position:absolute;top:32px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:600;color:var(--cream);letter-spacing:2px;z-index:2}
+.lb-thumbs{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+.lb-thumb{
+  width:52px;height:35px;border-radius:2px;overflow:hidden;cursor:pointer;
+  border:2px solid transparent;transition:opacity .3s var(--ease),border-color .3s var(--ease);opacity:.5;background:var(--border);
+}
+.lb-thumb.active{border-color:var(--accent);opacity:1}
+.lb-thumb:hover{opacity:.85}
+.lb-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ============================================================
+   DETAIL VIEW — left info panel + right carousel
+   ============================================================ */
+.detail-left{
+  width:36%;min-width:380px;max-width:500px;height:100vh;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:42px 44px 34px 44px;
+  background:linear-gradient(175deg, var(--panel-warm1) 0%, var(--panel-warm2) 30%, var(--panel-warm3) 100%);
+  position:relative;z-index:2;border-right:1px solid rgba(255,255,255,.06);
+  overflow-y:auto;
+}
+.detail-left::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 30% 20%, rgba(200,140,100,.08) 0%, transparent 70%);z-index:0;
+}
+.detail-left>*{position:relative;z-index:1}
+.chapter-label{
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:3px;
+  color:rgba(255,255,255,.45);text-transform:uppercase;margin-bottom:6px;
+}
+.chapter-label .sep{color:var(--accent-gold);margin:0 6px;font-weight:600}
+.detail-title-eng{
+  font-family:'Playfair Display',serif;font-size:clamp(38px,5.5vw,64px);font-weight:900;
+  line-height:.95;letter-spacing:1px;color:var(--cream);margin:8px 0 12px;
+}
+.divider-gold{width:48px;height:1.5px;background:linear-gradient(90deg, var(--accent-gold), transparent);margin-bottom:14px}
+.detail-title-cn{font-family:'Noto Serif SC','Noto Sans SC',serif;font-size:clamp(22px,2.8vw,30px);font-weight:700;color:rgba(255,255,255,.75);letter-spacing:4px;margin-bottom:6px}
+.detail-subtitle{font-size:13px;color:rgba(255,255,255,.4);letter-spacing:2px;margin-bottom:28px}
+.detail-subtitle .dot{color:var(--accent-gold);margin:0 6px}
+.travel-notes{flex:1;margin:8px 0 24px;padding:16px 0;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}
+.notes-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2.5px;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:12px}
+.notes-text{font-family:'Long Cang','Noto Serif SC','Noto Sans SC',cursive;font-size:16px;line-height:1.8;color:rgba(255,255,255,.55);letter-spacing:1px}
+.notes-text p{margin-bottom:10px}
+.notes-text .highlight{color:var(--accent-gold);font-weight:500}
+.stamp-wrap{display:flex;align-items:flex-end;justify-content:flex-end;margin:16px 0 24px}
+.stamp{
+  width:80px;height:80px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transform:rotate(-8deg);transition:transform .5s var(--ease);user-select:none;
+}
+.stamp:hover{transform:rotate(0deg)}
+.stamp-year{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:2px}
+.stamp-loc{font-family:'Noto Serif SC',serif;font-size:9px;font-weight:500;color:var(--accent-gold);letter-spacing:2px;margin-top:2px}
+.btn-back{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:2.5px;
+  color:rgba(255,255,255,.5);background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.12);padding:11px 20px;cursor:pointer;
+  transition:color .4s var(--ease),background .4s var(--ease),border-color .4s var(--ease);text-transform:uppercase;border-radius:2px;
+  text-decoration:none;align-self:flex-start;
+}
+.btn-back:hover{color:var(--cream);background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25)}
+.btn-back:hover .back-arrow{transform:translateX(-4px)}
+.back-arrow{transition:transform .35s var(--ease);font-size:12px}
+
+/* Detail right — carousel */
+.detail-right{flex:1;height:100vh;display:flex;flex-direction:column;position:relative;background:#0d0d0d;overflow:hidden}
+.carousel-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.carousel-track{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.carousel-slide{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .7s var(--ease);pointer-events:none;
+  will-change:opacity;
+}
+.carousel-slide.active{opacity:1;pointer-events:auto}
+.carousel-slide .img-inner{position:relative;display:inline-block;line-height:0;border:2px solid rgba(255,255,255,.06);box-shadow:0 2px 12px rgba(0,0,0,.35),0 20px 60px rgba(0,0,0,.45);transition:box-shadow .6s var(--ease)}
+.carousel-slide .img-inner::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.35) 100%);z-index:1}
+.carousel-slide img{display:block;max-width:82vw;max-height:78vh;object-fit:contain}
+
+.autoplay-toggle{
+  position:absolute;bottom:100px;left:50%;transform:translateX(-50%);
+  width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.45);
+  border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.55);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .3s ease,border-color .3s ease,color .3s ease;z-index:10;padding:0;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.autoplay-toggle:hover{background:rgba(0,0,0,.7);border-color:rgba(255,255,255,.25);color:var(--cream)}
+.toggle-icon{font-size:9px;letter-spacing:1px;transition:font-size .3s ease;line-height:1}
+.audio-toggle{
+  position:absolute;bottom:100px;left:calc(50% - 48px);
+  width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.45);
+  border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.55);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .3s ease,border-color .3s ease,color .3s ease;z-index:10;padding:0;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.audio-toggle:hover{background:rgba(0,0,0,.7);border-color:rgba(255,255,255,.25);color:var(--cream)}
+.audio-toggle.muted{color:rgba(255,255,255,.25);border-color:rgba(255,255,255,.06)}
+.audio-icon{font-size:9px;letter-spacing:1px;transition:font-size .3s ease;line-height:1}
+.autoplay-progress{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);width:120px;height:2px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;z-index:10;pointer-events:none}
+.autoplay-progress-bar{height:100%;width:0%;background:var(--accent-gold);border-radius:2px}
+.autoplay-progress-bar.running{animation:progressGrow 4s linear forwards}
+@keyframes progressGrow{from{width:0%}to{width:100%}}
+
+.carousel-arrows{position:absolute;top:28px;left:24px;right:24px;display:flex;justify-content:space-between;z-index:10;pointer-events:none}
+.carousel-arrow{
+  pointer-events:auto;font-family:'JetBrains Mono',monospace;
+  font-size:10px;font-weight:500;letter-spacing:2.5px;color:rgba(255,255,255,.4);
+  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);
+  padding:8px 16px;cursor:pointer;transition:color .35s var(--ease),background .35s var(--ease),border-color .35s var(--ease);
+  text-transform:uppercase;border-radius:2px;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.carousel-arrow:hover{color:var(--cream);background:rgba(0,0,0,.6);border-color:rgba(255,255,255,.2)}
+.carousel-arrow:active{transform:scale(.95)}
+.top-right-tag{
+  position:absolute;top:28px;right:100px;font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:2px;color:rgba(255,255,255,.45);
+  background:rgba(0,0,0,.35);padding:6px 14px;border-radius:2px;z-index:10;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);pointer-events:none;
+}
+.thumb-strip{
+  position:absolute;right:0;top:80px;bottom:80px;width:72px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:12px 8px;overflow-y:auto;z-index:10;
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.thumb-strip::-webkit-scrollbar{display:none}
+.thumb-strip-item{
+  width:48px;height:32px;border-radius:2px;overflow:hidden;cursor:pointer;
+  border:2px solid transparent;transition:opacity .35s var(--ease),border-color .35s var(--ease),box-shadow .35s var(--ease);
+  flex-shrink:0;opacity:.45;background:#1a1a1a;
+}
+.thumb-strip-item:hover{opacity:.8}
+.thumb-strip-item.active{opacity:1;border-color:var(--accent-gold);box-shadow:0 0 12px rgba(200,150,90,.25)}
+.thumb-strip-item img{width:100%;height:100%;object-fit:cover;display:block}
+.info-bar{
+  position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;
+  padding:16px 28px 20px;background:linear-gradient(0deg, rgba(0,0,0,.7) 0%, transparent 100%);
+  z-index:10;gap:20px;
+}
+.info-counter{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:300;letter-spacing:2px;color:var(--cream)}
+.info-sep{width:1px;height:28px;background:rgba(255,255,255,.12)}
+.info-meta{display:flex;flex-direction:column;gap:3px}
+.info-time{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.4);text-transform:uppercase}
+.info-loc{font-size:13px;font-weight:500;letter-spacing:1px;color:rgba(255,255,255,.6)}
+.info-gps{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;color:rgba(255,255,255,.3)}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:1100px){
+  .panel-left{width:100%;max-width:none;min-width:0;height:auto;padding:28px 28px 20px;border-right:none;border-bottom:1px solid var(--border)}
+  .itinerary{max-height:200px;flex-direction:row;flex-wrap:wrap;gap:4px}
+  .itin-item{flex:1;min-width:140px;grid-template-columns:24px 1fr;gap:8px;padding:8px 10px}
+  .panel-right{height:auto;min-height:0}
+  .film-reel{padding:4px 16px 16px;gap:6px}
+  .film-nav{padding:20px 16px 10px}
+  .film-footer{padding:10px 16px 20px}
+  .title-outline{font-size:clamp(40px,10vw,64px)}.title-cn{font-size:clamp(36px,8vw,56px)}
+  .film-card{grid-template-columns:48px 1fr 130px;gap:14px;padding:12px 14px}
+  .film-cover-wrap{width:120px;height:50px}.film-num{font-size:28px}.film-name{font-size:17px}
+  /* detail responsive */
+  .detail-left{width:100%;max-width:none;min-width:0;height:auto;max-height:45vh;padding:24px 24px 20px}
+  .detail-right{height:55vh}
+  .detail-title-eng{font-size:clamp(28px,7vw,48px)}.detail-title-cn{font-size:20px}
+  .thumb-strip{top:50px;bottom:60px;width:52px;gap:5px}
+  .thumb-strip-item{width:36px;height:26px}
+  .carousel-slide .img-inner{max-width:78vw}
+  .carousel-slide img{max-width:75vw;max-height:45vh}
+  .carousel-arrows{top:12px;left:12px;right:12px}
+  .carousel-arrow{font-size:8px;padding:5px 10px}
+  .top-right-tag{top:12px;right:60px;font-size:8px}
+  .autoplay-progress{bottom:70px}.autoplay-toggle{bottom:88px}.audio-toggle{bottom:88px}
+  .lb-arrow--prev{left:10px}.lb-arrow--next{right:10px}
+  .lb-image-wrap{max-width:88vw;max-height:65vh}
+  .lb-thumbs{bottom:40px}
+}
+@media(max-width:600px){
+  .panel-left{padding:20px 16px 16px}
+  .film-card{grid-template-columns:36px 1fr;gap:10px;padding:10px 12px}
+  .film-cover-wrap{display:none}.film-num{font-size:22px}.film-name{font-size:15px}
+  .title-outline{font-size:clamp(32px,10vw,48px)}.title-cn{font-size:clamp(28px,8vw,40px)}
+  .lb-inner{padding:20px}.lb-image-wrap{max-width:95vw;max-height:55vh}
+  .lb-arrow{width:36px;height:36px;font-size:16px}.lb-thumbs{display:none}
+  .film-reel{padding:2px 10px 12px}.film-nav{padding:14px 10px 8px}.film-footer{padding:8px 10px 16px}
+  .detail-left{max-height:42vh;padding:18px 16px 14px}
+  .detail-right{height:58vh}
+  .detail-title-eng{font-size:clamp(24px,9vw,40px)}
+  .thumb-strip{display:none}
+  .carousel-slide .img-inner{border-width:1px}
+  .carousel-slide img{max-width:92vw;max-height:48vh}
+  .carousel-arrows{top:8px;left:6px;right:6px}
+  .top-right-tag{top:8px;right:12px}
+  .autoplay-progress{bottom:62px;width:80px}.autoplay-toggle{bottom:80px;width:28px;height:28px}.audio-toggle{bottom:80px;width:28px;height:28px;left:calc(50% - 40px)}
+}
+</style>
+</head>
+<body>
+
+<!--
+  ============================================================
+  AUDIO — 背景音乐（高潮片段）
+  将《我怀念的》高潮片段命名为 wohuainian_de_high.mp3，放入 music/ 目录
+  路径: music/wohuainian_de_high.mp3
+  ============================================================
+-->
+<audio id="bgAudio" src="music/wohuainian_de_high.mp3" preload="auto" loop></audio>
+
+<div class="grain-overlay" aria-hidden="true"></div>
+<div class="fly-layer" id="flyLayer"></div>
+
+<div class="app">
+
+  <!-- ============================================================
+       LIST VIEW
+       ============================================================ -->
+  <div class="view view-list active" id="viewList">
+
+    <aside class="panel-left">
+      <div class="left-top">
+        <p class="label-roll">TRAVEL JOURNAL<span class="dot"> &#9670; </span>WEST SICHUAN 202X</p>
+        <div class="title-block">
+          <h1 class="title-cn">川西</h1>
+          <p class="title-outline" data-text="WEST SICHUAN">WEST SICHUAN</p>
+          <p class="title-sub">旅行日志 &nbsp;/&nbsp; PHOTO DIARY</p>
+        </div>
+        <div class="divider-line"></div>
+        <p class="label-roll" style="letter-spacing:2px;font-size:9px;margin-top:10px">&#x2500;&#x2500; ITINERARY</p>
+      </div>
+
+      <div class="itinerary" id="itineraryList">
+        <!-- Populated by JS -->
+      </div>
+
+      <button class="btn-enter" id="btnEnter">
+        ENTER ROLL<span class="btn-arrow">&rarr;</span>
+      </button>
+    </aside>
+
+    <main class="panel-right">
+      <div class="film-nav">
+        <button class="nav-btn" id="navPrev">&larr;&nbsp;PREV</button>
+        <span class="nav-sep"></span>
+        <button class="nav-btn" id="navNext">NEXT&nbsp;&rarr;</button>
+        <span class="nav-roll-info">ROLL 01&nbsp;/&nbsp;36&nbsp;EXP</span>
+      </div>
+      <div class="film-reel" id="filmReel">
+        <!-- Populated by JS -->
+      </div>
+      <div class="film-footer">
+        <span class="hover-dot"></span>
+        <span class="hover-label">NOW&nbsp;HOVERING:</span>
+        <span class="hover-name" id="hoverDisplay">—</span>
+        <span class="frame-counter" id="frameCounter">01 / 05</span>
+      </div>
+    </main>
+
+  </div><!-- /view-list -->
+
+  <!-- ============================================================
+       DETAIL VIEW (hidden initially)
+       ============================================================ -->
+  <div class="view view-detail" id="viewDetail">
+
+    <aside class="detail-left">
+      <div>
+        <p class="chapter-label">
+          CHAPTER <span class="sep">·</span> 川西 <span class="sep">·</span> <span id="chapLocation">—</span>
+        </p>
+        <h1 class="detail-title-eng" id="detailTitleEng">—</h1>
+        <div class="divider-gold"></div>
+        <p class="detail-title-cn" id="detailTitleCn">—</p>
+        <p class="detail-subtitle" id="detailSubtitle">—</p>
+        <div class="travel-notes">
+          <p class="notes-label">&#x2500;&#x2500; Travel Notes</p>
+          <div class="notes-text" id="travelNotes"><p>—</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="stamp-wrap">
+          <div class="stamp">
+            <span class="stamp-year" id="stampYear">202X</span>
+            <span class="stamp-loc" id="stampLoc">川西</span>
+          </div>
+        </div>
+        <button class="btn-back" id="btnBack">
+          <span class="back-arrow">&larr;</span> 返回列表
+        </button>
+      </div>
+    </aside>
+
+    <main class="detail-right">
+      <div class="carousel-stage" id="carouselStage">
+        <div class="carousel-track" id="carouselTrack"></div>
+        <button class="audio-toggle" id="audioToggle" title="音乐 开/关">
+          <span class="audio-icon" id="audioIcon">♪</span>
+        </button>
+        <button class="autoplay-toggle" id="autoplayToggle" title="暂停/播放">
+          <span class="toggle-icon" id="toggleIcon">■■</span>
+        </button>
+        <div class="carousel-arrows">
+          <button class="carousel-arrow" id="carouselPrev">← PREV</button>
+          <button class="carousel-arrow" id="carouselNext">NEXT →</button>
+        </div>
+        <div class="top-right-tag" id="topRightTag">—</div>
+        <div class="thumb-strip" id="thumbStrip"></div>
+        <div class="autoplay-progress"><div class="autoplay-progress-bar" id="progressBar"></div></div>
+        <div class="info-bar">
+          <span class="info-counter" id="infoCounter">01 / 05</span>
+          <span class="info-sep"></span>
+          <div class="info-meta">
+            <span class="info-time" id="infoTime">—</span>
+            <span class="info-loc" id="infoLoc">—</span>
+          </div>
+          <span class="info-gps" id="infoGps">—</span>
+        </div>
+      </div>
+    </main>
+
+  </div><!-- /view-detail -->
+
+</div><!-- /app -->
+
+<!-- ============================================================
+     LIGHTBOX OVERLAY
+     ============================================================ -->
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <button class="lb-close" id="lbClose" aria-label="关闭">&times;</button>
+  <span class="lb-location" id="lbLocation"></span>
+  <div class="lb-inner">
+    <button class="lb-arrow lb-arrow--prev" id="lbPrev">‹</button>
+    <div class="lb-image-wrap"><img src="" alt="" id="lbImage"></div>
+    <button class="lb-arrow lb-arrow--next" id="lbNext">›</button>
+  </div>
+  <span class="lb-counter" id="lbCounter"></span>
+  <div class="lb-thumbs" id="lbThumbs"></div>
+</div>
+
+<script>
+(function(){'use strict';
+
+/* ============================================================
+   LOCATION DATA
+   ============================================================ */
+var locations=[
+  {name:'成都博物馆',nameEn:'CHENGDU MUSEUM',folder:'chengdu-museum',chapter:'01',date:'—',film:'Kodak Portra 400',subtitle:'天府之国 · 蜀地文明 · 千年遗珍',notes:'<p>踏入成都博物馆，仿佛穿越三千年的时光隧道。<span class="highlight">古蜀文明</span>的灿烂在这里静静铺展，每一件文物都承载着这片土地的记忆与温度。</p><p>光影交错间，历史的厚重感扑面而来。</p>',stampYear:'202X',stampLoc:'成都',photos:['photo1.jpg','photo2.jpg'],photoTimes:['09:15','10:42'],gps:'30.6598° N, 104.0633° E'},
+  {name:'三星堆博物馆',nameEn:'SANXINGDUI',folder:'sanxingdui',chapter:'02',date:'—',film:'Fuji Pro 400H',subtitle:'青铜时代 · 神秘面具 · 古蜀之光',notes:'<p>三星堆，一个让世界重新认识<span class="highlight">古蜀文明</span>的地方。那些巨大的青铜面具、神秘的青铜神树，仿佛来自另一个时空的使者，静静地诉说着数千年前的故事。</p><p>站在它们面前，唯有震撼二字可以形容。</p>',stampYear:'202X',stampLoc:'广汉',photos:['photo1.jpg','photo2.jpg','photo3.jpg','photo4.jpg','photo5.jpg'],photoTimes:['10:30','11:15','12:00','14:20','15:45'],gps:'30.9938° N, 104.2794° E'},
+  {name:'九寨沟',nameEn:'JIUZHAIGOU',folder:'jiuzhaigou',chapter:'03',date:'—',film:'Kodak Ektar 100',subtitle:'黄龙 · 五彩池 · 原始森林',notes:'<p><span class="highlight">九寨沟</span>的水，是大自然最慷慨的馈赠。蓝绿交错的湖泊如宝石般镶嵌在雪山与森林之间，瀑布从高处倾泻而下，水雾弥漫中彩虹隐现。</p><p>这里的美，让所有的形容词都显得苍白无力。</p>',stampYear:'202X',stampLoc:'九寨',photos:['lake1.jpg','lake2.jpg','lake3.jpg','lake4.jpg','lake5.jpg'],photoTimes:['08:22','10:05','13:40','15:18','17:02'],gps:'33.2634° N, 103.8995° E'},
+  {name:'黄河九曲第一湾',nameEn:'YELLOW RIVER',folder:'yellow-river',chapter:'04',date:'—',film:'Ilford HP5+',subtitle:'日落 · 蜿蜒 · 草原牧歌',notes:'<p>站在观景台上，<span class="highlight">黄河九曲第一湾</span>的壮丽尽收眼底。夕阳西下时，河水如金色的丝带蜿蜒穿过无垠的草原，天地间只剩下风的声音和心跳的节奏。</p><p>那一刻，你会明白什么叫苍茫大地。</p>',stampYear:'202X',stampLoc:'若尔盖',photos:['river1.jpg','river2.jpg','river3.jpg','river4.jpg','river5.jpg'],photoTimes:['16:30','17:15','18:00','18:45','19:20'],gps:'33.6720° N, 102.4630° E'},
+  {name:'四姑娘山',nameEn:'MT. SIGUNIANG',folder:'siguniang',chapter:'05',date:'—',film:'Cinestill 800T',subtitle:'雪山 · 草甸 · 高山海子',notes:'<p><span class="highlight">四姑娘山</span>，蜀山之后，巍峨而圣洁。四座雪峰并肩而立，终年积雪的山顶在蓝天下闪耀着银白色的光芒。高山草甸上野花盛开，海子倒映着雪山的身影。</p><p>这里是离天最近的地方之一。</p>',stampYear:'202X',stampLoc:'四姑娘',photos:['mountain1.jpg','mountain2.jpg','mountain3.jpg','mountain4.jpg','mountain5.jpg'],photoTimes:['06:45','09:30','12:10','14:55','17:40'],gps:'30.9994° N, 102.8357° E'}
+];
+
+/* ============================================================
+   BUILD LIST VIEW
+   ============================================================ */
+var itineraryList=document.getElementById('itineraryList');
+var filmReel=document.getElementById('filmReel');
+var hoverDisplay=document.getElementById('hoverDisplay');
+var frameCounter=document.getElementById('frameCounter');
+var listActive=-1;
+
+function buildItineraryItem(loc,i){
+  var div=document.createElement('div');
+  div.className='itin-item';div.setAttribute('data-index',i);
+  div.innerHTML='<span class="itin-idx">'+String(i+1).padStart(2,'0')+'</span><div class="itin-info"><span class="itin-date">'+loc.date+'</span><span class="itin-name">'+loc.name+'</span></div>';
+  return div;
+}
+
+function buildFilmCard(loc,i){
+  var total=locations.length;
+  var card=document.createElement('div');
+  card.className='film-card';card.setAttribute('data-index',i);
+  card.setAttribute('data-folder',loc.folder);
+
+  var previews='';
+  for(var p=1;p<Math.min(loc.photos.length,5);p++){
+    previews+='<div class="preview-thumb"><img src="'+encodeURI(loc.folder+'/'+loc.photos[p])+'" alt="'+loc.name+' · 照片'+(p+1)+'" loading="lazy" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'ph-grad-'+(i%5)+'\')"></div>';
+  }
+
+  card.innerHTML=
+    '<span class="film-num">'+String(i+1).padStart(2,'0')+'</span>'+
+    '<div class="film-info"><span class="film-name">'+loc.name+'</span><span class="film-meta">'+loc.date+' &nbsp; '+loc.film+'</span></div>'+
+    '<div class="film-cover-wrap" data-cover-src="'+encodeURI(loc.folder+'/'+loc.photos[0])+'"><img src="'+encodeURI(loc.folder+'/'+loc.photos[0])+'" alt="'+loc.name+' · 封面" loading="lazy" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'ph-grad-'+(i%5)+'\')"></div>'+
+    '<div class="preview-strip">'+previews+'</div>';
+
+  return card;
+}
+
+locations.forEach(function(loc,i){
+  itineraryList.appendChild(buildItineraryItem(loc,i));
+  filmReel.appendChild(buildFilmCard(loc,i));
+});
+
+/* ============================================================
+   LIST VIEW — hover sync + navigation
+   ============================================================ */
+var itinItems=document.querySelectorAll('.itin-item');
+var filmCards=document.querySelectorAll('.film-card');
+
+function setListActive(index){
+  if(listActive===index)return;listActive=index;
+  itinItems.forEach(function(el){el.classList.toggle('active',Number(el.dataset.index)===index);});
+  filmCards.forEach(function(el){el.classList.toggle('active',Number(el.dataset.index)===index);});
+  if(index>=0&&index<locations.length){
+    hoverDisplay.textContent=locations[index].name;
+    frameCounter.textContent=String(index+1).padStart(2,'0')+' / '+String(locations.length).padStart(2,'0');
+    var card=document.querySelector('.film-card[data-index="'+index+'"]');
+    if(card)card.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }else{hoverDisplay.textContent='—';frameCounter.textContent='01 / '+String(locations.length).padStart(2,'0');}
+}
+function clearListActive(){listActive=-1;itinItems.forEach(function(el){el.classList.remove('active');});filmCards.forEach(function(el){el.classList.remove('active');});hoverDisplay.textContent='—';frameCounter.textContent='01 / '+String(locations.length).padStart(2,'0');}
+
+itinItems.forEach(function(item){
+  item.addEventListener('mouseenter',function(){setListActive(Number(item.dataset.index));});
+  item.addEventListener('mouseleave',function(){clearListActive();});
+});
+filmCards.forEach(function(card){
+  card.addEventListener('mouseenter',function(){setListActive(Number(card.dataset.index));});
+  card.addEventListener('mouseleave',function(){clearListActive();});
+});
+
+/* ============================================================
+   LIST VIEW — lightbox
+   ============================================================ */
+var lightbox=document.getElementById('lightbox'),lbImage=document.getElementById('lbImage'),lbClose=document.getElementById('lbClose'),lbPrev=document.getElementById('lbPrev'),lbNext=document.getElementById('lbNext'),lbCounter=document.getElementById('lbCounter'),lbLocation=document.getElementById('lbLocation'),lbThumbs=document.getElementById('lbThumbs');
+var lbLocIdx=-1,lbPhotoIdx=0;
+
+function getLbSrc(locIdx,photoIdx){return encodeURI(locations[locIdx].folder+'/'+locations[locIdx].photos[photoIdx]);}
+function openLightbox(locIdx,photoIdx){
+  lbLocIdx=locIdx;lbPhotoIdx=photoIdx||0;
+  renderLbImg();renderLbThumbs();
+  lbLocation.textContent=locations[locIdx].name;
+  lightbox.classList.add('open');lightbox.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+}
+function closeLightbox(){
+  lightbox.classList.remove('open');lightbox.setAttribute('aria-hidden','true');
+  document.body.style.overflow='';lbLocIdx=-1;lbPhotoIdx=0;
+}
+function renderLbImg(){
+  lbImage.style.opacity='0';
+  setTimeout(function(){lbImage.src=getLbSrc(lbLocIdx,lbPhotoIdx);lbImage.style.opacity='1';},120);
+  lbCounter.textContent=String(lbPhotoIdx+1).padStart(2,'0')+' / '+String(locations[lbLocIdx].photos.length).padStart(2,'0');
+  var thumbs=lbThumbs.querySelectorAll('.lb-thumb');
+  thumbs.forEach(function(t,i){t.classList.toggle('active',i===lbPhotoIdx);});
+  lbPrev.style.opacity=lbPhotoIdx===0?'0.25':'1';lbPrev.style.pointerEvents=lbPhotoIdx===0?'none':'auto';
+  var max=locations[lbLocIdx].photos.length-1;
+  lbNext.style.opacity=lbPhotoIdx===max?'0.25':'1';lbNext.style.pointerEvents=lbPhotoIdx===max?'none':'auto';
+}
+function renderLbThumbs(){
+  lbThumbs.innerHTML='';
+  locations[lbLocIdx].photos.forEach(function(p,i){
+    var t=document.createElement('div');t.className='lb-thumb'+(i===lbPhotoIdx?' active':'');
+    var img=document.createElement('img');img.src=encodeURI(locations[lbLocIdx].folder+'/'+p);img.loading='lazy';
+    img.onerror=function(){img.style.display='none';t.classList.add('ph-grad-'+(lbLocIdx%5));};
+    t.appendChild(img);
+    t.addEventListener('click',function(){lbPhotoIdx=i;renderLbImg();renderLbThumbs();});
+    lbThumbs.appendChild(t);
+  });
+}
+function lbNavigate(d){if(lbLocIdx<0)return;var n=lbPhotoIdx+d;if(n<0||n>=locations[lbLocIdx].photos.length)return;lbPhotoIdx=n;renderLbImg();}
+lbClose.addEventListener('click',closeLightbox);
+lbPrev.addEventListener('click',function(){lbNavigate(-1);});
+lbNext.addEventListener('click',function(){lbNavigate(1);});
+lightbox.addEventListener('click',function(e){if(e.target===lightbox)closeLightbox();});
+document.addEventListener('keydown',function(e){
+  if(lightbox.classList.contains('open')){
+    if(e.key==='Escape'){e.preventDefault();closeLightbox();}
+    if(e.key==='ArrowLeft'){e.preventDefault();lbNavigate(-1);}
+    if(e.key==='ArrowRight'){e.preventDefault();lbNavigate(1);}
+    return;
+  }
+});
+var lbTouchX=0;
+lightbox.addEventListener('touchstart',function(e){lbTouchX=e.touches[0].clientX;},{passive:true});
+lightbox.addEventListener('touchend',function(e){var d=lbTouchX-e.changedTouches[0].clientX;if(Math.abs(d)>60)lbNavigate(d>0?1:-1);});
+
+/* ============================================================
+   LIST VIEW — prev/next buttons
+   ============================================================ */
+document.getElementById('navPrev').addEventListener('click',function(){var i=listActive<0?0:Math.max(listActive-1,0);setListActive(i);});
+document.getElementById('navNext').addEventListener('click',function(){var i=listActive<0?0:Math.min(listActive+1,locations.length-1);setListActive(i);});
+document.getElementById('btnEnter').addEventListener('click',function(){filmReel.scrollTo({top:0,behavior:'smooth'});setListActive(0);setTimeout(clearListActive,2200);});
+
+/* ============================================================
+   DETAIL VIEW — build & manage carousel
+   ============================================================ */
+var detailLocIdx=-1;
+var carouselTrack=document.getElementById('carouselTrack');
+var thumbStrip=document.getElementById('thumbStrip');
+var carouselStage=document.getElementById('carouselStage');
+var carouselCurrent=0,carouselTotal=0,autoplayTimer=null,paused=false;
+var AUTOPLAY_INTERVAL=4000;
+var progressBar=document.getElementById('progressBar');
+var autoplayToggle=document.getElementById('autoplayToggle');
+var toggleIcon=document.getElementById('toggleIcon');
+
+/* ============================================================
+   AUDIO MANAGER — fade in/out with rAF
+   ============================================================ */
+var bgAudio=document.getElementById('bgAudio');
+var audioFadeTimer=null;
+var audioUserMuted=false;
+var AUDIO_VOLUME=0.4;
+
+function audioFadeIn(duration){
+  if(!bgAudio||audioUserMuted)return;
+  cancelAnimationFrame(audioFadeTimer);
+  bgAudio.volume=0;
+  bgAudio.currentTime=0;
+  bgAudio.play().catch(function(){});
+  var start=performance.now();
+  function step(now){
+    var elapsed=now-start;
+    var prog=Math.min(elapsed/duration,1);
+    bgAudio.volume=prog*AUDIO_VOLUME;
+    if(prog<1)audioFadeTimer=requestAnimationFrame(step);
+  }
+  audioFadeTimer=requestAnimationFrame(step);
+}
+
+function audioFadeOut(duration){
+  if(!bgAudio)return;
+  cancelAnimationFrame(audioFadeTimer);
+  var startVol=bgAudio.volume;
+  if(startVol<=0){bgAudio.pause();return;}
+  var start=performance.now();
+  function step(now){
+    var elapsed=now-start;
+    var prog=Math.min(elapsed/duration,1);
+    bgAudio.volume=startVol*(1-prog);
+    if(prog<1)audioFadeTimer=requestAnimationFrame(step);
+    else bgAudio.pause();
+  }
+  audioFadeTimer=requestAnimationFrame(step);
+}
+
+function audioReset(){
+  if(!bgAudio||audioUserMuted)return;
+  cancelAnimationFrame(audioFadeTimer);
+  bgAudio.volume=0;
+  bgAudio.pause();
+  bgAudio.currentTime=0;
+  setTimeout(function(){audioFadeIn(600);},150);
+}
+
+// Audio toggle button
+var audioToggle=document.getElementById('audioToggle');
+var audioIcon=document.getElementById('audioIcon');
+audioToggle.addEventListener('click',function(e){
+  e.stopPropagation();
+  audioUserMuted=!audioUserMuted;
+  if(audioUserMuted){
+    audioFadeOut(400);
+    audioToggle.classList.add('muted');
+  }else{
+    audioToggle.classList.remove('muted');
+    audioFadeIn(600);
+  }
+});
+
+window.addEventListener('beforeunload',function(){
+  if(bgAudio){bgAudio.pause();bgAudio.volume=0;}
+});
+
+function buildCarousel(locIdx){
+  var loc=locations[locIdx];
+  carouselTrack.innerHTML='';thumbStrip.innerHTML='';
+  carouselTotal=loc.photos.length;carouselCurrent=0;paused=false;
+
+  loc.photos.forEach(function(photo,i){
+    var slide=document.createElement('div');
+    slide.className='carousel-slide'+(i===0?' active':'');slide.setAttribute('data-index',i);
+    var inner=document.createElement('div');inner.className='img-inner';
+    var img=document.createElement('img');
+    img.src=encodeURI(loc.folder+'/'+photo);img.alt=loc.name+' · 照片'+(i+1);
+    img.loading=(i===0?'eager':'lazy');
+    img.onerror=function(){img.style.display='none';inner.style.minWidth='120px';inner.style.minHeight='80px';inner.style.background='linear-gradient(135deg, #1e1a18, #1a1c1e)';inner.style.border='1px solid rgba(255,255,255,.04)';};
+    inner.appendChild(img);slide.appendChild(inner);
+    carouselTrack.appendChild(slide);
+
+    var thumb=document.createElement('div');
+    thumb.className='thumb-strip-item'+(i===0?' active':'');
+    var ti=document.createElement('img');ti.src=encodeURI(loc.folder+'/'+photo);ti.loading='lazy';
+    ti.onerror=function(){ti.style.display='none';thumb.style.background='linear-gradient(135deg,#2a1a1a,#1a1a2e)';};
+    thumb.appendChild(ti);
+    thumb.addEventListener('click',function(){carouselGoTo(i);resetAutoplay();});
+    thumbStrip.appendChild(thumb);
+  });
+
+  updateInfoBar();updateTopRightTag();
+  toggleIcon.textContent='■■';autoplayToggle.classList.remove('paused');
+  carouselStage.classList.remove('paused');
+}
+
+function carouselGoTo(index){
+  if(index===carouselCurrent||index<0||index>=carouselTotal)return;
+  var slides=carouselTrack.querySelectorAll('.carousel-slide');
+  slides[carouselCurrent].classList.remove('active');
+  thumbStrip.children[carouselCurrent].classList.remove('active');
+  carouselCurrent=index;
+  slides[carouselCurrent].classList.add('active');
+  thumbStrip.children[carouselCurrent].classList.add('active');
+  thumbStrip.children[carouselCurrent].scrollIntoView({behavior:'smooth',block:'nearest'});
+  updateInfoBar();updateTopRightTag();
+}
+function carouselNext(){carouselGoTo((carouselCurrent+1)%carouselTotal);}
+function carouselPrev(){carouselGoTo((carouselCurrent-1+carouselTotal)%carouselTotal);}
+
+function updateInfoBar(){
+  var loc=locations[detailLocIdx];
+  document.getElementById('infoCounter').textContent=String(carouselCurrent+1).padStart(2,'0')+' / '+String(carouselTotal).padStart(2,'0');
+  document.getElementById('infoTime').textContent=(loc.photoTimes[carouselCurrent]||'—')+' · '+(loc.film||'');
+  document.getElementById('infoLoc').textContent=loc.name;
+  document.getElementById('infoGps').textContent=loc.gps||'—';
+}
+function updateTopRightTag(){
+  var loc=locations[detailLocIdx];
+  document.getElementById('topRightTag').textContent=(loc.photoTimes[carouselCurrent]||'—')+'  '+loc.name;
+}
+
+function animateProgress(){
+  progressBar.classList.remove('running');
+  void progressBar.offsetWidth;
+  progressBar.classList.add('running');
+}
+function startAutoplay(){
+  stopAutoplay();animateProgress();
+  autoplayTimer=setInterval(function(){carouselNext();animateProgress();},AUTOPLAY_INTERVAL);
+}
+function stopAutoplay(){
+  if(autoplayTimer){clearInterval(autoplayTimer);autoplayTimer=null;}
+  progressBar.classList.remove('running');
+}
+function resetAutoplay(){if(!paused){stopAutoplay();startAutoplay();}}
+
+autoplayToggle.addEventListener('click',function(e){e.stopPropagation();paused=!paused;
+  if(paused){stopAutoplay();autoplayToggle.classList.add('paused');toggleIcon.textContent='▶';}
+  else{autoplayToggle.classList.remove('paused');toggleIcon.textContent='■■';startAutoplay();}
+});
+carouselStage.addEventListener('mouseenter',function(){if(!paused){stopAutoplay();carouselStage.classList.add('paused');}});
+carouselStage.addEventListener('mouseleave',function(){carouselStage.classList.remove('paused');if(!paused)startAutoplay();});
+
+document.getElementById('carouselPrev').addEventListener('click',function(){carouselPrev();resetAutoplay();});
+document.getElementById('carouselNext').addEventListener('click',function(){carouselNext();resetAutoplay();});
+
+/* ============================================================
+   POPULATE DETAIL LEFT PANEL
+   ============================================================ */
+function populateDetailPanel(locIdx){
+  var loc=locations[locIdx];
+  document.getElementById('chapLocation').textContent=loc.name;
+  document.getElementById('detailTitleEng').textContent=loc.nameEn;
+  document.getElementById('detailTitleCn').textContent=loc.name;
+  document.getElementById('detailSubtitle').textContent=loc.subtitle;
+  document.getElementById('travelNotes').innerHTML=loc.notes;
+  document.getElementById('stampYear').textContent=loc.stampYear;
+  document.getElementById('stampLoc').textContent=loc.stampLoc;
+  document.title='川西旅行日志 · '+loc.name;
+}
+
+/* ============================================================
+   TRANSITION ENGINE — fly animation between list ↔ detail
+   ============================================================ */
+var flyLayer=document.getElementById('flyLayer');
+var viewList=document.getElementById('viewList');
+var viewDetail=document.getElementById('viewDetail');
+var isAnimating=false;
+var lastSourceRect=null;
+var safetyTimer=null; // safety timeout — always resets isAnimating
+
+/** Safety: force-reset animation lock after 1.5s no matter what */
+function lockAnimation(){
+  isAnimating=true;
+  if(safetyTimer)clearTimeout(safetyTimer);
+  safetyTimer=setTimeout(function(){
+    if(isAnimating){
+      console.warn('Transition: safety reset triggered — forcing isAnimating=false');
+      isAnimating=false;
+      // Also ensure views are in a valid state
+      var vlActive=viewList.classList.contains('active');
+      var vdActive=viewDetail.classList.contains('active');
+      if(!vlActive&&!vdActive)viewList.classList.add('active');
+      if(vlActive&&vdActive)viewDetail.classList.remove('active');
+    }
+  },1500);
+}
+function unlockAnimation(){
+  isAnimating=false;
+  if(safetyTimer){clearTimeout(safetyTimer);safetyTimer=null;}
+}
+
+/** Ensure only the specified view is active */
+function setActiveView(viewName){
+  if(viewName==='list'){
+    viewDetail.classList.remove('active');
+    viewList.classList.add('active');
+    detailLocIdx=-1;
+  }else{
+    viewList.classList.remove('active');
+    viewDetail.classList.add('active');
+  }
+}
+
+function getCoverImgEl(cardIndex){
+  var card=document.querySelector('.film-card[data-index="'+cardIndex+'"]');
+  if(!card)return null;
+  return card.querySelector('.film-cover-wrap img');
+}
+
+function getCurrentCarouselImgEl(){
+  var slide=carouselTrack.querySelector('.carousel-slide.active');
+  if(!slide)return null;
+  return slide.querySelector('img');
+}
+
+/** FORWARD: list → detail */
+function transitionForward(cardIndex){
+  if(isAnimating)return;
+  lockAnimation();
+  detailLocIdx=cardIndex;
+  audioFadeIn(800);
+
+  try{
+    var srcImg=getCoverImgEl(cardIndex);
+    if(!srcImg||srcImg.getBoundingClientRect().width===0){
+      // Fallback: cover image not available — instant switch
+      populateDetailPanel(cardIndex);
+      buildCarousel(cardIndex);
+      startAutoplay();
+      setActiveView('detail');
+      history.pushState({view:'detail',loc:cardIndex},'','#detail/'+cardIndex);
+      unlockAnimation();
+      return;
+    }
+
+    var srcRect=srcImg.getBoundingClientRect();
+    lastSourceRect={left:srcRect.left,top:srcRect.top,width:srcRect.width,height:srcRect.height};
+
+    var fly=document.createElement('img');
+    fly.className='fly-img visible';
+    fly.src=srcImg.src;
+    fly.style.cssText='top:'+srcRect.top+'px;left:'+srcRect.left+'px;width:'+srcRect.width+'px;height:'+srcRect.height+'px;border-radius:2px;';
+    flyLayer.appendChild(fly);
+
+    void fly.offsetWidth;
+    fly.classList.add('animating');
+
+    var targetW=Math.min(window.innerWidth*0.6,780);
+    var targetH=Math.min(window.innerHeight*0.55,520);
+    var targetL=(window.innerWidth-targetW)/2+window.innerWidth*0.08;
+    var targetT=(window.innerHeight-targetH)/2;
+
+    fly.style.top=targetT+'px';fly.style.left=targetL+'px';
+    fly.style.width=targetW+'px';fly.style.height=targetH+'px';
+    fly.style.borderRadius='3px';
+
+    setTimeout(function(){
+      try{
+        populateDetailPanel(cardIndex);
+        buildCarousel(cardIndex);
+        startAutoplay();
+        setActiveView('detail');
+      }catch(e){console.error('Transition forward mid-swap error:',e);}
+    },280);
+
+    setTimeout(function(){
+      try{
+        if(fly&&fly.parentNode)fly.parentNode.removeChild(fly);
+      }catch(e){}
+      unlockAnimation();
+      history.pushState({view:'detail',loc:cardIndex},'','#detail/'+cardIndex);
+    },600);
+  }catch(e){
+    console.error('Transition forward error:',e);
+    // Emergency fallback
+    populateDetailPanel(cardIndex);
+    buildCarousel(cardIndex);
+    startAutoplay();
+    setActiveView('detail');
+    history.pushState({view:'detail',loc:cardIndex},'','#detail/'+cardIndex);
+    unlockAnimation();
+  }
+}
+
+/** BACKWARD: detail → list */
+function transitionBackward(){
+  if(isAnimating)return;
+  lockAnimation();
+  audioFadeOut(600);
+
+  try{
+    stopAutoplay();
+    var srcImg=getCurrentCarouselImgEl();
+
+    if(!srcImg||!lastSourceRect||srcImg.getBoundingClientRect().width===0){
+      // Fallback: no image to animate — instant switch
+      setActiveView('list');
+      document.title='TRAVEL JOURNAL · WEST SICHUAN — 川西旅行日志';
+      history.pushState({view:'list'},'','#list');
+      unlockAnimation();
+      return;
+    }
+
+    var srcRect=srcImg.getBoundingClientRect();
+    var fly=document.createElement('img');
+    fly.className='fly-img visible';
+    fly.src=srcImg.src;
+    fly.style.cssText='top:'+srcRect.top+'px;left:'+srcRect.left+'px;width:'+srcRect.width+'px;height:'+srcRect.height+'px;border-radius:3px;';
+    flyLayer.appendChild(fly);
+
+    void fly.offsetWidth;
+    fly.classList.add('animating');
+
+    fly.style.top=lastSourceRect.top+'px';
+    fly.style.left=lastSourceRect.left+'px';
+    fly.style.width=lastSourceRect.width+'px';
+    fly.style.height=lastSourceRect.height+'px';
+    fly.style.borderRadius='2px';
+
+    // Swap views immediately
+    setActiveView('list');
+    document.title='TRAVEL JOURNAL · WEST SICHUAN — 川西旅行日志';
+
+    setTimeout(function(){
+      try{
+        if(fly&&fly.parentNode)fly.parentNode.removeChild(fly);
+      }catch(e){}
+      unlockAnimation();
+      history.pushState({view:'list'},'','#list');
+    },600);
+  }catch(e){
+    console.error('Transition backward error:',e);
+    // Emergency fallback
+    setActiveView('list');
+    document.title='TRAVEL JOURNAL · WEST SICHUAN — 川西旅行日志';
+    history.pushState({view:'list'},'','#list');
+    unlockAnimation();
+  }
+}
+
+/** Fallback: instant switch (used when source element not found) */
+function showDetailImmediate(cardIndex){
+  detailLocIdx=cardIndex;
+  populateDetailPanel(cardIndex);buildCarousel(cardIndex);startAutoplay();
+  setActiveView('detail');
+  audioFadeIn(600);
+  history.pushState({view:'detail',loc:cardIndex},'','#detail/'+cardIndex);
+  unlockAnimation();
+}
+function showListImmediate(){
+  stopAutoplay();
+  audioFadeOut(400);
+  setActiveView('list');
+  document.title='TRAVEL JOURNAL · WEST SICHUAN — 川西旅行日志';
+  history.pushState({view:'list'},'','#list');
+  unlockAnimation();
+}
+
+/* ============================================================
+   EVENT BINDINGS — clicks trigger transition
+   ============================================================ */
+filmCards.forEach(function(card){
+  card.addEventListener('click',function(e){
+    var previewStrip=card.querySelector('.preview-strip');
+    if(previewStrip&&previewStrip.contains(e.target)){
+      // Clicked inside preview strip → open lightbox
+      var idx=Number(card.dataset.index);
+      var thumbs=previewStrip.querySelectorAll('.preview-thumb');
+      var pi=0;
+      thumbs.forEach(function(t,i){if(t.contains(e.target))pi=Math.min(i+1,locations[idx].photos.length-1);});
+      openLightbox(idx,pi);
+      return;
+    }
+    transitionForward(Number(card.dataset.index));
+  });
+});
+itinItems.forEach(function(item){
+  item.addEventListener('click',function(){transitionForward(Number(item.dataset.index));});
+});
+
+// Back button
+document.getElementById('btnBack').addEventListener('click',function(){transitionBackward();});
+
+/* ============================================================
+   KEYBOARD — detail view navigation
+   ============================================================ */
+document.addEventListener('keydown',function(e){
+  if(lightbox.classList.contains('open'))return;
+  if(isAnimating)return;
+
+  if(viewDetail.classList.contains('active')){
+    if(e.key==='ArrowLeft'){e.preventDefault();carouselPrev();resetAutoplay();}
+    if(e.key==='ArrowRight'){e.preventDefault();carouselNext();resetAutoplay();}
+    if(e.key==='ArrowDown'){e.preventDefault();carouselNext();resetAutoplay();}
+    if(e.key==='ArrowUp'){e.preventDefault();carouselPrev();resetAutoplay();}
+    if(e.key===' '||e.key==='Spacebar'){
+      e.preventDefault();paused=!paused;
+      if(paused){stopAutoplay();autoplayToggle.classList.add('paused');toggleIcon.textContent='▶';carouselStage.classList.add('paused');}
+      else{autoplayToggle.classList.remove('paused');toggleIcon.textContent='■■';carouselStage.classList.remove('paused');startAutoplay();}
+    }
+    if(e.key==='Escape'){e.preventDefault();transitionBackward();}
+    if(e.key==='PageDown'){e.preventDefault();
+      var nl=(detailLocIdx+1)%locations.length;
+      lastSourceRect=null;
+      stopAutoplay();
+      populateDetailPanel(nl);buildCarousel(nl);detailLocIdx=nl;startAutoplay();
+      setActiveView('detail');
+      audioReset();
+      history.replaceState({view:'detail',loc:nl},'','#detail/'+nl);
+    }
+    if(e.key==='PageUp'){e.preventDefault();
+      var pl=(detailLocIdx-1+locations.length)%locations.length;
+      lastSourceRect=null;
+      stopAutoplay();
+      populateDetailPanel(pl);buildCarousel(pl);detailLocIdx=pl;startAutoplay();
+      setActiveView('detail');
+      audioReset();
+      history.replaceState({view:'detail',loc:pl},'','#detail/'+pl);
+    }
+    return;
+  }
+  // List view keyboard
+  if(viewList.classList.contains('active')){
+    if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();setListActive(listActive<0?0:Math.min(listActive+1,locations.length-1));}
+    if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();setListActive(listActive<0?0:Math.max(listActive-1,0));}
+    if(e.key==='Escape'){clearListActive();}
+    if(e.key==='Enter'&&listActive>=0){transitionForward(listActive);}
+  }
+});
+
+/* ============================================================
+   TOUCH SWIPE — detail carousel
+   ============================================================ */
+var touchX=0,touchY=0;
+carouselStage.addEventListener('touchstart',function(e){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;},{passive:true});
+carouselStage.addEventListener('touchend',function(e){
+  var dx=touchX-e.changedTouches[0].clientX,dy=touchY-e.changedTouches[0].clientY;
+  if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>50){if(dx>0)carouselNext();else carouselPrev();resetAutoplay();}
+});
+
+/* ============================================================
+   HISTORY API — browser back/forward
+   ============================================================ */
+window.addEventListener('popstate',function(e){
+  if(isAnimating)return; // let current transition finish first
+  if(e.state&&e.state.view==='detail'&&typeof e.state.loc==='number'){
+    stopAutoplay();
+    populateDetailPanel(e.state.loc);
+    buildCarousel(e.state.loc);
+    detailLocIdx=e.state.loc;
+    startAutoplay();
+    setActiveView('detail');
+    audioFadeIn(600);
+  }else{
+    stopAutoplay();
+    setActiveView('list');
+    document.title='TRAVEL JOURNAL · WEST SICHUAN — 川西旅行日志';
+    audioFadeOut(500);
+  }
+});
+
+/* ============================================================
+   INITIAL STATE — check URL hash
+   ============================================================ */
+(function initState(){
+  var hash=window.location.hash;
+  if(hash&&hash.indexOf('#detail/')===0){
+    var li=parseInt(hash.replace('#detail/',''),10);
+    if(!isNaN(li)&&li>=0&&li<locations.length){
+      detailLocIdx=li;
+      populateDetailPanel(li);buildCarousel(li);
+      viewList.classList.remove('active');viewDetail.classList.add('active');
+      startAutoplay();
+      setTimeout(function(){audioFadeIn(800);},300);
+      history.replaceState({view:'detail',loc:li},'','#detail/'+li);
+      return;
+    }
+  }
+  history.replaceState({view:'list'},'','#list');
+  // Initial flash
+  setTimeout(function(){setListActive(0);},500);
+  setTimeout(function(){clearListActive();},2000);
+})();
+
+/* ============================================================
+   GRAIN PARALLAX
+   ============================================================ */
+var grainAccum=0;
+filmReel.addEventListener('wheel',function(e){grainAccum+=e.deltaY*0.03;var g=document.querySelector('.grain-overlay');if(g)g.style.transform='translateY('+Math.sin(grainAccum*0.02)*3+'px)';},{passive:true});
+carouselStage.addEventListener('wheel',function(e){grainAccum+=e.deltaY*0.03;var g=document.querySelector('.grain-overlay');if(g)g.style.transform='translateY('+Math.sin(grainAccum*0.02)*2+'px)';},{passive:true});
+
+console.log('%c📷 %c川西旅行日志 %c· West Sichuan %c— ready','font-size:14px;','font-family:sans-serif;font-weight:bold;color:#c86945;','color:#8a8076;','color:#5c5550;');
+
+})();
+</script>
+</body>
+</html>
